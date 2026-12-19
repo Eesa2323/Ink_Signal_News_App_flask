@@ -86,3 +86,17 @@ def test_post_reading_time_is_at_least_one_minute(client):
         # The estimate rounds up at 200 words per minute.
         assert Post(title="Short", body="Just a few words.").reading_time_minutes == 1
         assert Post(title="Long", body="word " * 201).reading_time_minutes == 2
+
+
+def test_post_detail_offers_copy_link(client):
+    # A published story page exposes its absolute URL to the copy-link button.
+    signup(client, "writer", "writer@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Shareable note", "body": "A story to share."},
+    )
+
+    response = client.get("/post/1")
+
+    assert b"Copy link" in response.data
+    assert b'data-share-url="http://localhost/post/1"' in response.data

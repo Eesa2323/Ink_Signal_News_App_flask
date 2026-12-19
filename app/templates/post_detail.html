@@ -36,6 +36,15 @@ content %}
             </button>
         </form>
         {% endif %}
+        <button
+            class="link-button"
+            id="copy-story-link"
+            type="button"
+            data-share-url="{{ url_for('main.post_detail', post_id=post.id, _external=True) }}"
+        >
+            Copy link
+        </button>
+        <span id="copy-story-status" aria-live="polite"></span>
     </div>
 </article>
 <section class="comments">
@@ -71,4 +80,19 @@ content %}
     <p class="muted">No responses yet. Start the conversation.</p>
     {% endfor %}
 </section>
+<script>
+    // Copy the absolute story URL so readers can easily share it elsewhere.
+    const copyStoryLink = document.getElementById("copy-story-link");
+    const copyStoryStatus = document.getElementById("copy-story-status");
+
+    copyStoryLink.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(copyStoryLink.dataset.shareUrl);
+            copyStoryStatus.textContent = "Link copied.";
+        } catch (error) {
+            copyStoryStatus.textContent =
+                "Could not copy the link. Copy the page URL from your address bar.";
+        }
+    });
+</script>
 {% endblock %}
