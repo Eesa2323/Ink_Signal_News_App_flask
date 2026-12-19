@@ -3,7 +3,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import desc, or_
 
 from . import db
-from .models import Comment, Like, Notification, Post
+from .models import Comment, Like, Notification, Post, User
 
 
 main_bp = Blueprint("main", __name__)
@@ -31,6 +31,14 @@ def index():
         )
     posts = posts_query.order_by(desc(Post.created_at)).all()
     return render_template("index.html", posts=posts, search_query=search_query)
+
+
+@main_bp.route("/author/<int:user_id>")
+def author_profile(user_id):
+    author = db.get_or_404(User, user_id)
+    # Limit the profile feed to this author's stories, newest first.
+    posts = Post.query.filter_by(user_id=author.id).order_by(desc(Post.created_at)).all()
+    return render_template("author_profile.html", author=author, posts=posts)
 
 
 @main_bp.route("/post/new", methods=["GET", "POST"])

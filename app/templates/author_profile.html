@@ -1,0 +1,35 @@
+{% extends "base.html" %} {% block title %}{{ author.username }} · Ink & Signal{% endblock %} {%
+block content %}
+<section class="hero">
+    <p class="eyebrow">Writer profile</p>
+    <h1>{{ author.username }}</h1>
+    <p class="hero-copy">{{ posts|length }} published stories</p>
+</section>
+{% if posts %}
+<section class="post-grid">
+    {% for post in posts %}
+    <article class="post-card">
+        <div class="post-meta">
+            <span>{{ post.created_at.strftime('%b %d, %Y') }}</span><span>·</span>
+            <span>{{ post.reading_time_minutes }} min read</span>
+        </div>
+        <h3>
+            <a href="{{ url_for('main.post_detail', post_id=post.id) }}">{{ post.title }}</a>
+        </h3>
+        <p>{{ post.body|truncate(190) }}</p>
+        <div class="card-footer">
+            <span>{{ post.comments|length }} comments · {{ post.likes|length }} likes</span>
+            <a class="read-more" href="{{ url_for('main.post_detail', post_id=post.id) }}"
+                >Read story →</a
+            >
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<div class="empty-state">
+    <h3>No stories yet.</h3>
+    <p>This writer hasn't published anything yet.</p>
+</div>
+{% endif %}
+{% endblock %}

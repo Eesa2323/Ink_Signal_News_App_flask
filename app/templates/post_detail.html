@@ -3,7 +3,11 @@ content %}
 <article class="story">
     <div class="post-meta">
         <span>{{ post.created_at.strftime('%B %d, %Y') }}</span><span>·</span
-        ><span>by {{ post.author.username }}</span><span>·</span
+        ><span
+            >by <a href="{{ url_for('main.author_profile', user_id=post.author.id) }}"
+                >{{ post.author.username }}</a
+            ></span
+        ><span>·</span
         ><span>{{ post.reading_time_minutes }} min read</span>
     </div>
     <h1>{{ post.title }}</h1>

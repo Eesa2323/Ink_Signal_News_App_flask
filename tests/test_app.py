@@ -151,3 +151,26 @@ def test_home_page_search_matches_title_and_body(client):
     assert b"City walks" not in title_match.data
     assert b"City walks" in body_match.data
     assert b"No stories found." in no_match.data
+
+
+def test_author_profile_lists_only_the_authors_stories(client):
+    # Publish stories as two users and check the profile only lists its owner.
+    signup(client, "writer", "writer@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Writer story", "body": "A story from the writer."},
+    )
+    with client.application.app_context():
+        author_id = User.query.filter_by(username="writer").one().id
+
+    client.post("/auth/logout")
+    signup(client, "reader", "reader@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Reader story", "body": "A story from the reader."},
+    )
+
+    profile = client.get(f"/author/{author_id}")
+
+    assert b"Writer story" in profile.data
+    assert b"Reader story" not in profile.data
