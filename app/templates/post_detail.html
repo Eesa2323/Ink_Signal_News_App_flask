@@ -75,6 +75,14 @@ content %}
             ><span>{{ comment.created_at.strftime('%b %d, %Y') }}</span>
         </div>
         <p>{{ comment.body }}</p>
+        {% if current_user.is_authenticated and current_user.id == comment.user_id %}
+        <form
+            method="post"
+            action="{{ url_for('main.delete_comment', comment_id=comment.id) }}"
+        >
+            <button class="text-danger" type="submit">Delete comment</button>
+        </form>
+        {% endif %}
     </div>
     {% else %}
     <p class="muted">No responses yet. Start the conversation.</p>

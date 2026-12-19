@@ -108,6 +108,21 @@ def add_comment(post_id):
     return redirect(url_for("main.post_detail", post_id=post.id))
 
 
+@main_bp.post("/comment/<int:comment_id>/delete")
+@login_required
+def delete_comment(comment_id):
+    comment = db.get_or_404(Comment, comment_id)
+    post_id = comment.post_id
+    # Enforce comment ownership on the server, not just by hiding the UI action.
+    if comment.user_id != current_user.id:
+        flash("You can only delete your own comments.", "error")
+    else:
+        db.session.delete(comment)
+        db.session.commit()
+        flash("Comment deleted.", "success")
+    return redirect(url_for("main.post_detail", post_id=post_id))
+
+
 @main_bp.route("/notifications")
 @login_required
 def notifications():

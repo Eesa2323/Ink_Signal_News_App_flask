@@ -1,7 +1,7 @@
 import pytest
 
 from app import create_app, db
-from app.models import Notification, Post, User
+from app.models import Comment, Notification, Post, User
 
 
 # Fixture that spins up the app with a throwaway SQLite database so tests
@@ -100,3 +100,32 @@ def test_post_detail_offers_copy_link(client):
 
     assert b"Copy link" in response.data
     assert b'data-share-url="http://localhost/post/1"' in response.data
+
+
+def test_users_can_delete_only_their_own_comments(client):
+    # Create one post and a comment by its author.
+    signup(client, "writer", "writer@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Conversation", "body": "A story to discuss."},
+    )
+    client.post("/post/1/comment", data={"body": "Writer's comment."})
+
+    # A different user cannot remove the writer's comment, but can remove their own.
+    client.post("/auth/logout")
+    signup(client, "reader", "reader@example.com")
+    denied = client.post("/comment/1/delete", follow_redirects=True)
+    assert b"You can only delete your own comments." in denied.data
+    client.post("/post/1/comment", data={"body": "Reader's comment."})
+
+    with client.application.app_context():
+        reader_comment_id = Comment.query.filter_by(body="Reader's comment.").one().id
+
+    deleted = client.post(
+        f"/comment/{reader_comment_id}/delete",
+        follow_redirects=True,
+    )
+    assert b"Comment deleted." in deleted.data
+
+    with client.application.app_context():
+        assert [comment.body for comment in Comment.query.all()] == ["Writer's comment."]
