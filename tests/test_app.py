@@ -129,3 +129,25 @@ def test_users_can_delete_only_their_own_comments(client):
 
     with client.application.app_context():
         assert [comment.body for comment in Comment.query.all()] == ["Writer's comment."]
+
+
+def test_home_page_search_matches_title_and_body(client):
+    # Create separate stories to confirm both searchable fields are included.
+    signup(client, "writer", "writer@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Quiet mornings", "body": "A journal entry."},
+    )
+    client.post(
+        "/post/new",
+        data={"title": "City walks", "body": "Finding quiet in the city."},
+    )
+
+    title_match = client.get("/?q=mornings")
+    body_match = client.get("/?q=quiet")
+    no_match = client.get("/?q=nonexistent")
+
+    assert b"Quiet mornings" in title_match.data
+    assert b"City walks" not in title_match.data
+    assert b"City walks" in body_match.data
+    assert b"No stories found." in no_match.data

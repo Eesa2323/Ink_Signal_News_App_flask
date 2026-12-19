@@ -1,6 +1,6 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from sqlalchemy import desc
+from sqlalchemy import desc, or_
 
 from . import db
 from .models import Comment, Like, Notification, Post
@@ -18,9 +18,19 @@ def notify(post, kind, message):
 
 @main_bp.route("/")
 def index():
-    # Grab every post, newest first, for the home page feed.
-    posts = Post.query.order_by(desc(Post.created_at)).all()
-    return render_template("index.html", posts=posts)
+    search_query = request.args.get("q", "").strip()
+    posts_query = Post.query
+    if search_query:
+        # Search both story fields while keeping the query value parameterized.
+        search_pattern = f"%{search_query}%"
+        posts_query = posts_query.filter(
+            or_(
+                Post.title.ilike(search_pattern),
+                Post.body.ilike(search_pattern),
+            )
+        )
+    posts = posts_query.order_by(desc(Post.created_at)).all()
+    return render_template("index.html", posts=posts, search_query=search_query)
 
 
 @main_bp.route("/post/new", methods=["GET", "POST"])

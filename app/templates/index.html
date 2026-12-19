@@ -6,9 +6,20 @@
         A small, human blog for essays, observations, and the things that stay with us.
     </p>
 </section>
+<form class="comment-form" method="get" action="{{ url_for('main.index') }}" role="search">
+    <input
+        type="search"
+        name="q"
+        value="{{ search_query }}"
+        placeholder="Search stories..."
+        aria-label="Search stories"
+    />
+    <button class="button button-small" type="submit">Search</button>
+    {% if search_query %}<a href="{{ url_for('main.index') }}">Clear</a>{% endif %}
+</form>
 <section class="feed-heading">
-    <h2>Latest stories</h2>
-    <span>{{ posts|length }} published</span>
+    <h2>{{ 'Search results' if search_query else 'Latest stories' }}</h2>
+    <span>{{ posts|length }} {{ 'found' if search_query else 'published' }}</span>
 </section>
 {% if posts %}
 <section class="post-grid">
@@ -34,6 +45,10 @@
 </section>
 {% else %}
 <div class="empty-state">
+    {% if search_query %}
+    <h3>No stories found.</h3>
+    <p>Try a different search term.</p>
+    {% else %}
     <h3>The page is blank, for now.</h3>
     <p>Be the first voice in the room.</p>
     {% if current_user.is_authenticated %}<a
@@ -41,5 +56,6 @@
         href="{{ url_for('main.create_post') }}"
         >Write the first story</a
     >{% endif %}
+    {% endif %}
 </div>
 {% endif %} {% endblock %}
