@@ -31,6 +31,11 @@ class Post(db.Model):
     comments = db.relationship("Comment", backref="post", lazy=True, cascade="all, delete-orphan")
     likes = db.relationship("Like", backref="post", lazy=True, cascade="all, delete-orphan")
 
+    @property
+    def reading_time_minutes(self):
+        # Estimate at 200 words per minute and keep short posts at one minute.
+        return max(1, (len(self.body.split()) + 199) // 200)
+
 
 class Like(db.Model):
     id = db.Column(db.Integer, primary_key=True)

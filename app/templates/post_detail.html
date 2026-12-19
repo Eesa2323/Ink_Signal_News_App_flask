@@ -3,7 +3,8 @@ content %}
 <article class="story">
     <div class="post-meta">
         <span>{{ post.created_at.strftime('%B %d, %Y') }}</span><span>·</span
-        ><span>by {{ post.author.username }}</span>
+        ><span>by {{ post.author.username }}</span><span>·</span
+        ><span>{{ post.reading_time_minutes }} min read</span>
     </div>
     <h1>{{ post.title }}</h1>
     <div class="story-body">{{ post.body|e|replace('\n', '<br />')|safe }}</div>

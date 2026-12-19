@@ -79,3 +79,10 @@ def test_blog_crud_and_notifications(client):
     assert b"Post deleted" in deleted.data
     with client.application.app_context():
         assert Post.query.count() == 0
+
+
+def test_post_reading_time_is_at_least_one_minute(client):
+    with client.application.app_context():
+        # The estimate rounds up at 200 words per minute.
+        assert Post(title="Short", body="Just a few words.").reading_time_minutes == 1
+        assert Post(title="Long", body="word " * 201).reading_time_minutes == 2
