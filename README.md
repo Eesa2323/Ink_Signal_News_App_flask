@@ -6,6 +6,8 @@ A lightweight Flask blog built around clean post CRUD, user authentication, and 
 
 - **Authentication** — signup, login, and logout with hashed passwords. Users can log in with either username or email.
 - **Posts** — create, read, edit, and delete posts. Users can only edit or delete their own posts.
+- **Profiles** — view authors' stories and add or edit your own optional bio (up to 500 characters).
+- **Feed** — search stories and browse results 10 at a time.
 - **Likes** — toggle likes on posts; liking a post sends a notification to the post author.
 - **Comments** — comment on posts, edit or delete your own comments, and notify the post author when commenting.
 - **Bookmarks** — save stories to a private reading list and remove them when no longer needed.
@@ -116,7 +118,9 @@ Configuration keys used by the app factory:
 
 | Method | Path | Description | Auth required |
 |--------|------|-------------|---------------|
-| GET | `/` | List all posts, newest first | No |
+| GET | `/` | Search and paginate posts, newest first | No |
+| GET | `/author/<id>` | View an author's profile and stories | No |
+| POST | `/profile/bio` | Update your own profile bio | Yes |
 | GET, POST | `/post/new` | Create a post | Yes |
 | GET | `/post/<id>` | View a post and its comments/likes | No |
 | GET, POST | `/post/<id>/edit` | Edit a post (author only) | Yes |
@@ -132,6 +136,7 @@ Configuration keys used by the app factory:
 ## Database models
 
 - **User** — `id`, `username`, `email`, `password_hash`; owns posts, comments, likes, and bookmarks.
+- **Profile** — `user_id`, `bio`; optional bio for an existing user.
 - **Post** — `id`, `title`, `body`, `created_at`, `updated_at`, `user_id`; has comments, likes, and bookmarks.
 - **Like** — `id`, `user_id`, `post_id`, `created_at`; unique per user per post.
 - **Bookmark** — `id`, `user_id`, `post_id`, `created_at`; unique per user per post.

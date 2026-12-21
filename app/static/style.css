@@ -49,6 +49,26 @@ body {
     align-items: center;
     gap: 25px;
 }
+.profile-bio {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.profile-editor {
+    margin-top: 24px;
+}
+.profile-editor summary {
+    cursor: pointer;
+    margin-bottom: 12px;
+}
+.profile-editor .form button {
+    justify-self: start;
+}
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 30px;
+}
 .nav a {
     color: var(--ink);
     text-decoration: none;
@@ -450,9 +470,15 @@ body {
         padding-right: 20px;
     }
     .nav {
-        height: 74px;
+        min-height: 74px;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 12px;
+        padding-bottom: 12px;
     }
     .nav-links {
+        flex-wrap: wrap;
         gap: 14px;
     }
     .nav-links > a:first-child {

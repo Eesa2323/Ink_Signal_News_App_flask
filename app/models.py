@@ -14,12 +14,19 @@ class User(UserMixin, db.Model):
     posts = db.relationship("Post", backref="author", lazy=True, cascade="all, delete-orphan")
     comments = db.relationship("Comment", backref="author", lazy=True, cascade="all, delete-orphan")
     bookmarks = db.relationship("Bookmark", backref="user", lazy=True, cascade="all, delete-orphan")
+    profile = db.relationship("Profile", backref="user", uselist=False, cascade="all, delete-orphan")
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+
+class Profile(db.Model):
+    # A separate table lets existing SQLite databases keep their user records unchanged.
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    bio = db.Column(db.String(500), nullable=False, default="")
 
 
 class Post(db.Model):

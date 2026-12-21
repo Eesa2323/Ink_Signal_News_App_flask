@@ -1,4 +1,7 @@
+import sqlite3
+
 import pytest
+from werkzeug.security import generate_password_hash
 
 from app import create_app, db
 from app.models import Bookmark, Comment, Notification, Post, User
@@ -243,3 +246,79 @@ def test_users_can_edit_only_their_own_comments_and_not_blank_them(client):
     assert b"A comment cannot be empty." in blank.data
     with client.application.app_context():
         assert Comment.query.filter_by(id=reader_comment_id).one().body == "Updated reader comment."
+
+
+def test_profile_bio_can_be_edited_and_is_public(client):
+    signup(client, "writer", "writer@example.com")
+    saved = client.post("/profile/bio", data={"bio": "  A curious writer.  "}, follow_redirects=True)
+    assert b"Bio updated." in saved.data
+    assert b"A curious writer." in saved.data
+    assert b"Edit bio" in saved.data
+
+    # Oversized input must not overwrite the saved bio.
+    invalid = client.post("/profile/bio", data={"bio": "x" * 501}, follow_redirects=True)
+    assert b"500 characters or fewer" in invalid.data
+    assert b"A curious writer." in invalid.data
+
+    client.post("/auth/logout")
+    public = client.get("/author/1")
+    assert b"A curious writer." in public.data
+    assert b"Edit bio" not in public.data
+    assert client.post("/profile/bio", data={"bio": "Unauthenticated"}).status_code == 302
+
+    signup(client, "reader", "reader@example.com")
+    other_profile = client.get("/author/1")
+    assert b"Edit bio" not in other_profile.data
+    client.post("/profile/bio", data={"bio": "Reader bio", "user_id": "1"})
+    assert b"A curious writer." in client.get("/author/1").data
+    assert b"Reader bio" in client.get("/author/2").data
+
+    # A user can also remove their bio.
+    client.post("/profile/bio", data={"bio": "  "})
+    assert b"Reader bio" not in client.get("/author/2").data
+
+
+def test_existing_database_supports_profile_bios(tmp_path):
+    database = tmp_path / "existing.sqlite3"
+    # Simulate the original user table; startup must add the new profile table.
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            'CREATE TABLE user (id INTEGER PRIMARY KEY, username VARCHAR(80) NOT NULL UNIQUE, '
+            'email VARCHAR(120) NOT NULL UNIQUE, password_hash VARCHAR(256) NOT NULL)'
+        )
+        connection.execute(
+            "INSERT INTO user (username, email, password_hash) VALUES (?, ?, ?)",
+            ("existing", "existing@example.com", generate_password_hash("password")),
+        )
+    app = create_app({
+        "TESTING": True,
+        "SECRET_KEY": "test-key",
+        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{database}",
+    })
+    with app.test_client() as legacy_client:
+        login(legacy_client, "existing")
+        response = legacy_client.post("/profile/bio", data={"bio": "Existing account"}, follow_redirects=True)
+        assert b"Existing account" in response.data
+
+
+def test_feed_pagination_preserves_search(client):
+    signup(client, "writer", "writer@example.com")
+    with client.application.app_context():
+        author = User.query.filter_by(username="writer").one()
+        # Include enough matches for two pages and unrelated stories to filter out.
+        db.session.add_all(
+            [Post(title=f"Matching story {i:02}", body="Needle", author=author) for i in range(12)]
+            + [Post(title="Unrelated story", body="Other", author=author)]
+        )
+        db.session.commit()
+
+    first = client.get("/", query_string={"q": "Needle"})
+    second = client.get("/", query_string={"q": "Needle", "page": 2})
+    assert b"12 found" in first.data
+    assert first.data.count(b"Matching story") == 10
+    assert b"Unrelated story" not in first.data
+    assert b"Page 1 of 2" in first.data
+    assert b"q=Needle&amp;page=2" in first.data
+    assert second.data.count(b"Matching story") == 2
+    assert b"Page 2 of 2" in second.data
+    assert client.get("/", query_string={"q": "Needle", "page": 3}).status_code == 404

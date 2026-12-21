@@ -41,6 +41,7 @@
                     %}</a
                 >
                 <a href="{{ url_for('main.bookmarks') }}">Saved</a>
+                <a href="{{ url_for('main.author_profile', user_id=current_user.id) }}">Profile</a>
                 <a
                     href="{{ url_for('main.create_post') }}"
                     class="button button-small"

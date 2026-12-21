@@ -3,7 +3,20 @@ block content %}
 <section class="hero">
     <p class="eyebrow">Writer profile</p>
     <h1>{{ author.username }}</h1>
+    {% if author.profile and author.profile.bio %}
+    <p class="hero-copy profile-bio">{{ author.profile.bio }}</p>
+    {% endif %}
     <p class="hero-copy">{{ posts|length }} published stories</p>
+    {% if current_user.is_authenticated and current_user.id == author.id %}
+    <details class="profile-editor">
+        <summary>Edit bio</summary>
+        <form class="form" method="post" action="{{ url_for('main.update_bio') }}">
+            <label for="bio">Bio (up to 500 characters)</label>
+            <textarea id="bio" name="bio" rows="4" maxlength="500">{{ author.profile.bio if author.profile else '' }}</textarea>
+            <button class="button button-small" type="submit">Save bio</button>
+        </form>
+    </details>
+    {% endif %}
 </section>
 {% if posts %}
 <section class="post-grid">

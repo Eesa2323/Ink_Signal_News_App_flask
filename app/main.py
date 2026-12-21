@@ -3,7 +3,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import desc, or_
 
 from . import db
-from .models import Bookmark, Comment, Like, Notification, Post, User
+from .models import Bookmark, Comment, Like, Notification, Post, Profile, User
 
 
 main_bp = Blueprint("main", __name__)
@@ -29,8 +29,11 @@ def index():
                 Post.body.ilike(search_pattern),
             )
         )
-    posts = posts_query.order_by(desc(Post.created_at)).all()
-    return render_template("index.html", posts=posts, search_query=search_query)
+    # Filter before paginating so every page retains the same search results.
+    pagination = posts_query.order_by(desc(Post.created_at), desc(Post.id)).paginate(per_page=10)
+    return render_template(
+        "index.html", posts=pagination.items, pagination=pagination, search_query=search_query
+    )
 
 
 @main_bp.route("/author/<int:user_id>")
@@ -39,6 +42,23 @@ def author_profile(user_id):
     # Limit the profile feed to this author's stories, newest first.
     posts = Post.query.filter_by(user_id=author.id).order_by(desc(Post.created_at)).all()
     return render_template("author_profile.html", author=author, posts=posts)
+
+
+@main_bp.post("/profile/bio")
+@login_required
+def update_bio():
+    bio = request.form["bio"].strip()
+    if len(bio) > 500:
+        flash("Your bio must be 500 characters or fewer.", "error")
+    else:
+        # Use the signed-in user rather than accepting a user ID from the form.
+        if current_user.profile is None:
+            current_user.profile = Profile(bio=bio)
+        else:
+            current_user.profile.bio = bio
+        db.session.commit()
+        flash("Bio updated.", "success")
+    return redirect(url_for("main.author_profile", user_id=current_user.id))
 
 
 @main_bp.route("/post/new", methods=["GET", "POST"])
