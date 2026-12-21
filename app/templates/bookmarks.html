@@ -1,0 +1,37 @@
+{% extends "base.html" %} {% block title %}Saved stories · Ink & Signal{% endblock %} {% block
+content %}
+<section class="hero">
+    <p class="eyebrow">Keep what speaks to you</p>
+    <h1>Saved stories</h1>
+    <p class="hero-copy">A personal reading list of stories to return to.</p>
+</section>
+{% if bookmarks %}
+<section class="post-grid">
+    {% for bookmark in bookmarks %}
+    {% set post = bookmark.post %}
+    <article class="post-card">
+        <div class="post-meta">
+            <span>{{ post.created_at.strftime('%b %d, %Y') }}</span><span>·</span>
+            <span>by {{ post.author.username }}</span>
+        </div>
+        <h3>
+            <a href="{{ url_for('main.post_detail', post_id=post.id) }}">{{ post.title }}</a>
+        </h3>
+        <p>{{ post.body|truncate(190) }}</p>
+        <div class="card-footer">
+            <span>{{ post.reading_time_minutes }} min read</span>
+            <a class="read-more" href="{{ url_for('main.post_detail', post_id=post.id) }}"
+                >Read story →</a
+            >
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<div class="empty-state">
+    <h3>No saved stories yet.</h3>
+    <p>Use “Save for later” on a story to add it to your reading list.</p>
+    <a class="button" href="{{ url_for('main.index') }}">Browse stories</a>
+</div>
+{% endif %}
+{% endblock %}

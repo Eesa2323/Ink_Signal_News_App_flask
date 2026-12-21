@@ -40,6 +40,15 @@ content %}
             </button>
         </form>
         {% endif %}
+        {% if current_user.is_authenticated %}
+        <form method="post" action="{{ url_for('main.toggle_bookmark', post_id=post.id) }}">
+            <button class="link-button" type="submit">
+                {{ 'Remove bookmark' if bookmarked else 'Save for later' }}
+            </button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}">Log in to save</a>
+        {% endif %}
         <button
             class="link-button"
             id="copy-story-link"

@@ -3,7 +3,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import desc, or_
 
 from . import db
-from .models import Comment, Like, Notification, Post, User
+from .models import Bookmark, Comment, Like, Notification, Post, User
 
 
 main_bp = Blueprint("main", __name__)
@@ -64,7 +64,10 @@ def post_detail(post_id):
     # Figure out if the current user already liked this post so we can show
     # the right button state (filled heart vs outline).
     liked = current_user.is_authenticated and Like.query.filter_by(user_id=current_user.id, post_id=post.id).first()
-    return render_template("post_detail.html", post=post, liked=liked)
+    bookmarked = current_user.is_authenticated and Bookmark.query.filter_by(
+        user_id=current_user.id, post_id=post.id
+    ).first()
+    return render_template("post_detail.html", post=post, liked=liked, bookmarked=bookmarked)
 
 
 @main_bp.route("/post/<int:post_id>/edit", methods=["GET", "POST"])
@@ -112,6 +115,30 @@ def toggle_like(post_id):
         notify(post, "like", f"{current_user.username} liked your post.")
     db.session.commit()
     return redirect(request.referrer or url_for("main.post_detail", post_id=post.id))
+
+
+@main_bp.post("/post/<int:post_id>/bookmark")
+@login_required
+def toggle_bookmark(post_id):
+    post = db.get_or_404(Post, post_id)
+    bookmark = Bookmark.query.filter_by(user_id=current_user.id, post_id=post.id).first()
+    # Toggle the current user's saved state; the unique constraint prevents duplicates.
+    if bookmark:
+        db.session.delete(bookmark)
+        flash("Story removed from your saved list.", "success")
+    else:
+        db.session.add(Bookmark(user_id=current_user.id, post_id=post.id))
+        flash("Story saved for later.", "success")
+    db.session.commit()
+    return redirect(url_for("main.post_detail", post_id=post.id))
+
+
+@main_bp.route("/bookmarks")
+@login_required
+def bookmarks():
+    # Only load saved stories belonging to the signed-in user.
+    items = Bookmark.query.filter_by(user_id=current_user.id).order_by(desc(Bookmark.created_at)).all()
+    return render_template("bookmarks.html", bookmarks=items)
 
 
 @main_bp.post("/post/<int:post_id>/comment")

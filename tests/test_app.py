@@ -1,7 +1,7 @@
 import pytest
 
 from app import create_app, db
-from app.models import Comment, Notification, Post, User
+from app.models import Bookmark, Comment, Notification, Post, User
 
 
 # Fixture that spins up the app with a throwaway SQLite database so tests
@@ -174,3 +174,32 @@ def test_author_profile_lists_only_the_authors_stories(client):
 
     assert b"Writer story" in profile.data
     assert b"Reader story" not in profile.data
+
+
+def test_bookmarks_are_private_and_can_be_removed(client):
+    # Publish a story as one user, then save it from another account.
+    signup(client, "writer", "writer@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Worth keeping", "body": "A story to revisit."},
+    )
+    client.post("/auth/logout")
+    signup(client, "reader", "reader@example.com")
+
+    saved = client.post("/post/1/bookmark", follow_redirects=True)
+    assert b"Remove bookmark" in saved.data
+    reading_list = client.get("/bookmarks")
+    assert b"Worth keeping" in reading_list.data
+
+    # Another account has its own empty reading list.
+    client.post("/auth/logout")
+    signup(client, "other", "other@example.com")
+    assert b"Worth keeping" not in client.get("/bookmarks").data
+
+    # The original reader can toggle the bookmark off again.
+    client.post("/auth/logout")
+    login(client, "reader")
+    removed = client.post("/post/1/bookmark", follow_redirects=True)
+    assert b"Save for later" in removed.data
+    with client.application.app_context():
+        assert Bookmark.query.count() == 0

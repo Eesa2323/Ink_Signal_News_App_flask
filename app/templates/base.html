@@ -40,6 +40,7 @@
                     >Inbox{% if unread_notifications %}<b>{{ unread_notifications }}</b>{% endif
                     %}</a
                 >
+                <a href="{{ url_for('main.bookmarks') }}">Saved</a>
                 <a
                     href="{{ url_for('main.create_post') }}"
                     class="button button-small"

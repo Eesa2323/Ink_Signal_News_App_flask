@@ -1,6 +1,6 @@
 # Ink & Signal
 
-A lightweight Flask blog built around clean post CRUD, user authentication, and community interaction. It pairs SQLite persistence (via Flask-SQLAlchemy) with Flask-Login for session management, so readers can sign up, log in with either username or email, and publish their own posts. Authors can create, edit, and delete posts they own, while any visitor can browse the feed and read individual posts. Logged-in readers can like posts and leave comments, and each like or comment fires a notification to the post author—viewable in a per-user inbox that marks items as read when opened. Passwords are hashed with Werkzeug, duplicate likes are blocked with a unique constraint, and the whole thing boots up with a single command and a self-creating SQLite database. Ideal as a starter template or learning project for Flask, SQLAlchemy, and auth patterns.
+A lightweight Flask blog built around clean post CRUD, user authentication, and community interaction. It pairs SQLite persistence (via Flask-SQLAlchemy) with Flask-Login for session management, so readers can sign up, log in with either username or email, and publish their own posts. Authors can create, edit, and delete posts they own, while any visitor can browse the feed and read individual posts. Logged-in readers can like posts, leave comments, and bookmark stories to revisit later. Likes and comments notify the post author in a per-user inbox that marks items as read when opened. Passwords are hashed with Werkzeug, duplicate likes and bookmarks are blocked with unique constraints, and the app creates its SQLite database automatically. Ideal as a starter template or learning project for Flask, SQLAlchemy, and auth patterns.
 
 ## Features
 
@@ -8,6 +8,7 @@ A lightweight Flask blog built around clean post CRUD, user authentication, and 
 - **Posts** — create, read, edit, and delete posts. Users can only edit or delete their own posts.
 - **Likes** — toggle likes on posts; liking a post sends a notification to the post author.
 - **Comments** — comment on posts; commenting sends a notification to the post author.
+- **Bookmarks** — save stories to a private reading list and remove them when no longer needed.
 - **Notifications** — per-user notification inbox (likes and comments), marked as read when viewed.
 - **Database** — SQLite via Flask-SQLAlchemy, created automatically at `instance/blog.sqlite3` on first run.
 
@@ -121,14 +122,17 @@ Configuration keys used by the app factory:
 | GET, POST | `/post/<id>/edit` | Edit a post (author only) | Yes |
 | POST | `/post/<id>/delete` | Delete a post (author only) | Yes |
 | POST | `/post/<id>/like` | Toggle a like on a post | Yes |
+| POST | `/post/<id>/bookmark` | Save or remove a story from your bookmarks | Yes |
 | POST | `/post/<id>/comment` | Add a comment to a post | Yes |
+| GET | `/bookmarks` | View your saved stories | Yes |
 | GET | `/notifications` | View and mark notifications as read | Yes |
 
 ## Database models
 
-- **User** — `id`, `username`, `email`, `password_hash`; owns posts, comments, and likes.
-- **Post** — `id`, `title`, `body`, `created_at`, `updated_at`, `user_id`; has comments and likes.
+- **User** — `id`, `username`, `email`, `password_hash`; owns posts, comments, likes, and bookmarks.
+- **Post** — `id`, `title`, `body`, `created_at`, `updated_at`, `user_id`; has comments, likes, and bookmarks.
 - **Like** — `id`, `user_id`, `post_id`, `created_at`; unique per user per post.
+- **Bookmark** — `id`, `user_id`, `post_id`, `created_at`; unique per user per post.
 - **Comment** — `id`, `body`, `user_id`, `post_id`, `created_at`.
 - **Notification** — `id`, `user_id`, `actor_id`, `post_id`, `kind`, `message`, `is_read`, `created_at`.
 

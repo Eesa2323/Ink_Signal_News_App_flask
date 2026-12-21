@@ -13,6 +13,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=False)
     posts = db.relationship("Post", backref="author", lazy=True, cascade="all, delete-orphan")
     comments = db.relationship("Comment", backref="author", lazy=True, cascade="all, delete-orphan")
+    bookmarks = db.relationship("Bookmark", backref="user", lazy=True, cascade="all, delete-orphan")
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -30,6 +31,7 @@ class Post(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     comments = db.relationship("Comment", backref="post", lazy=True, cascade="all, delete-orphan")
     likes = db.relationship("Like", backref="post", lazy=True, cascade="all, delete-orphan")
+    bookmarks = db.relationship("Bookmark", backref="post", lazy=True, cascade="all, delete-orphan")
 
     @property
     def reading_time_minutes(self):
@@ -44,6 +46,15 @@ class Like(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     # Stop someone from liking the same post more than once.
     __table_args__ = (db.UniqueConstraint("user_id", "post_id", name="unique_user_post_like"),)
+
+
+class Bookmark(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    # Ensure each user can save a story only once.
+    __table_args__ = (db.UniqueConstraint("user_id", "post_id", name="unique_user_post_bookmark"),)
 
 
 class Comment(db.Model):
