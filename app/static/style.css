@@ -354,6 +354,28 @@ body {
 .comment p {
     margin: 8px 0 0;
 }
+.comment-edit-form {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    max-width: 520px;
+}
+.comment-edit-form textarea {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font: 14px/1.5 var(--sans);
+    padding: 9px 11px;
+    resize: vertical;
+    width: 100%;
+}
+.comment-edit-form textarea:focus {
+    border-color: var(--coral);
+    outline: 0;
+}
+.comment-edit-form button {
+    justify-self: start;
+}
 .muted {
     color: var(--muted);
 }

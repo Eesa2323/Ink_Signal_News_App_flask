@@ -91,6 +91,14 @@ content %}
         {% if current_user.is_authenticated and current_user.id == comment.user_id %}
         <form
             method="post"
+            action="{{ url_for('main.edit_comment', comment_id=comment.id) }}"
+            class="comment-edit-form"
+        >
+            <textarea name="body" rows="2" required>{{ comment.body }}</textarea>
+            <button class="link-button" type="submit">Save edit</button>
+        </form>
+        <form
+            method="post"
             action="{{ url_for('main.delete_comment', comment_id=comment.id) }}"
         >
             <button class="text-danger" type="submit">Delete comment</button>

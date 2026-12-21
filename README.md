@@ -7,7 +7,7 @@ A lightweight Flask blog built around clean post CRUD, user authentication, and 
 - **Authentication** — signup, login, and logout with hashed passwords. Users can log in with either username or email.
 - **Posts** — create, read, edit, and delete posts. Users can only edit or delete their own posts.
 - **Likes** — toggle likes on posts; liking a post sends a notification to the post author.
-- **Comments** — comment on posts; commenting sends a notification to the post author.
+- **Comments** — comment on posts, edit or delete your own comments, and notify the post author when commenting.
 - **Bookmarks** — save stories to a private reading list and remove them when no longer needed.
 - **Notifications** — per-user notification inbox (likes and comments), marked as read when viewed.
 - **Database** — SQLite via Flask-SQLAlchemy, created automatically at `instance/blog.sqlite3` on first run.
@@ -124,6 +124,8 @@ Configuration keys used by the app factory:
 | POST | `/post/<id>/like` | Toggle a like on a post | Yes |
 | POST | `/post/<id>/bookmark` | Save or remove a story from your bookmarks | Yes |
 | POST | `/post/<id>/comment` | Add a comment to a post | Yes |
+| POST | `/comment/<id>/edit` | Edit your own comment | Yes |
+| POST | `/comment/<id>/delete` | Delete your own comment | Yes |
 | GET | `/bookmarks` | View your saved stories | Yes |
 | GET | `/notifications` | View and mark notifications as read | Yes |
 

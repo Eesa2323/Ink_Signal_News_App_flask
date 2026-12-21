@@ -168,6 +168,25 @@ def delete_comment(comment_id):
     return redirect(url_for("main.post_detail", post_id=post_id))
 
 
+@main_bp.post("/comment/<int:comment_id>/edit")
+@login_required
+def edit_comment(comment_id):
+    comment = db.get_or_404(Comment, comment_id)
+    post_id = comment.post_id
+    # Check ownership before accepting edits and keep existing text on blank input.
+    if comment.user_id != current_user.id:
+        flash("You can only edit your own comments.", "error")
+    else:
+        body = request.form.get("body", "").strip()
+        if not body:
+            flash("A comment cannot be empty.", "error")
+        else:
+            comment.body = body
+            db.session.commit()
+            flash("Comment updated.", "success")
+    return redirect(url_for("main.post_detail", post_id=post_id))
+
+
 @main_bp.route("/notifications")
 @login_required
 def notifications():

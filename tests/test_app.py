@@ -203,3 +203,43 @@ def test_bookmarks_are_private_and_can_be_removed(client):
     assert b"Save for later" in removed.data
     with client.application.app_context():
         assert Bookmark.query.count() == 0
+
+
+def test_users_can_edit_only_their_own_comments_and_not_blank_them(client):
+    # Create a post with a comment, then verify edit ownership and validation.
+    signup(client, "writer", "writer@example.com")
+    client.post(
+        "/post/new",
+        data={"title": "Conversation", "body": "A story to discuss."},
+    )
+    client.post("/post/1/comment", data={"body": "Original comment."})
+    client.post("/auth/logout")
+    signup(client, "reader", "reader@example.com")
+
+    denied = client.post(
+        "/comment/1/edit",
+        data={"body": "Changed by another user."},
+        follow_redirects=True,
+    )
+    assert b"You can only edit your own comments." in denied.data
+
+    client.post("/post/1/comment", data={"body": "Reader comment."})
+    with client.application.app_context():
+        reader_comment_id = Comment.query.filter_by(body="Reader comment.").one().id
+
+    edited = client.post(
+        f"/comment/{reader_comment_id}/edit",
+        data={"body": "Updated reader comment."},
+        follow_redirects=True,
+    )
+    assert b"Comment updated." in edited.data
+    assert b"Updated reader comment." in edited.data
+
+    blank = client.post(
+        f"/comment/{reader_comment_id}/edit",
+        data={"body": "   "},
+        follow_redirects=True,
+    )
+    assert b"A comment cannot be empty." in blank.data
+    with client.application.app_context():
+        assert Comment.query.filter_by(id=reader_comment_id).one().body == "Updated reader comment."
